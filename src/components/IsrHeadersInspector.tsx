@@ -3,7 +3,7 @@ import { useLocale } from '../locale';
 
 const PRIMARY_CACHE_HEADERS = [
   'x-esa-cache',
-  'x-esa-edge',
+  'x-site-cache-status',
   'age',
   'cache-control',
   'cdn-cache-control',
@@ -38,21 +38,34 @@ export function IsrHeadersInspector({ targetPath }: { targetPath?: string } = {}
     setError(null);
     const start = performance.now();
     try {
-      const target = targetPath ?? window.location.pathname;
+      const path = targetPath ?? window.location.pathname;
+      const target = path === window.location.pathname ? path + window.location.search : path;
       const res = await fetch(target, {
         method: 'GET',
         cache: 'no-store',
-        credentials: 'omit',
+        credentials: 'same-origin',
         headers: {
           Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
         },
       });
       const html = await res.text();
       const latencyMs = Math.round(performance.now() - start);
-      const headers = PRIMARY_CACHE_HEADERS.map((name) => ({
+      const seen = new Set<string>(PRIMARY_CACHE_HEADERS);
+      const headers: Array<{ name: string; value: string | null }> = PRIMARY_CACHE_HEADERS.map((name) => ({
         name,
         value: res.headers.get(name),
       }));
+      const extraPattern = /^(?:x-esa-|x-site-cache|x-swift-|ali-swift-|x-cache|server-timing$|last-modified$|expires$|pragma$)/i;
+      const extras: Array<{ name: string; value: string | null }> = [];
+      res.headers.forEach((value, name) => {
+        const lower = name.toLowerCase();
+        if (!seen.has(lower) && extraPattern.test(lower)) {
+          seen.add(lower);
+          extras.push({ name: lower, value });
+        }
+      });
+      extras.sort((a, b) => a.name.localeCompare(b.name));
+      headers.push(...extras);
       const generationId = html.match(/data-isr-generation-id="([^"]+)"/)?.[1] ?? null;
       const generatedAt = html.match(/data-isr-generated-at="([^"]+)"/)?.[1] ?? null;
 
@@ -65,7 +78,7 @@ export function IsrHeadersInspector({ targetPath }: { targetPath?: string } = {}
         generationId,
         generatedAt,
         headers,
-        esaCache: res.headers.get('x-esa-cache'),
+        esaCache: [res.headers.get('x-site-cache-status'), res.headers.get('x-esa-cache')].filter(Boolean).join(' / ') || null,
         age: res.headers.get('age'),
         cacheControl: res.headers.get('cache-control'),
       };
@@ -95,7 +108,7 @@ export function IsrHeadersInspector({ targetPath }: { targetPath?: string } = {}
             {t("Live Cache Response Headers Inspector", "实时缓存响应头")}
           </h2>
           <p className="mt-1 mb-0 text-xs text-[var(--ink-secondary)]">
-            {t("Sends an anonymous GET request to ", "向 ")}{targetPath ?? t('this route', '当前路由')}{t(" (no-store, credentials: omit).", " 发送匿名 GET 请求（no-store，省略凭据）。")}
+            {t("Sends a same-origin GET request to ", "向 ")}{targetPath ?? t('this route', '当前路由')}{t(" (no-store).", " 发送同源 GET 请求（no-store）。")}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -171,7 +184,7 @@ export function IsrHeadersInspector({ targetPath }: { targetPath?: string } = {}
                   <th className="py-1.5 pr-3">#</th>
                   <th className="py-1.5 pr-3">UTC</th>
                   <th className="py-1.5 pr-3">{t("Snapshot", "快照")}</th>
-                  <th className="py-1.5 pr-3">X-ESA-Cache</th>
+                  <th className="py-1.5 pr-3">Cache (L1 / L2)</th>
                   <th className="py-1.5 pr-3">{t("Age", "年龄")}</th>
                   <th className="py-1.5 pr-3">Cache-Control</th>
                   <th className="py-1.5 text-right">{t("RTT", "往返耗时")}</th>
