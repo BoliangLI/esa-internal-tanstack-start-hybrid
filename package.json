@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@alicloud-esa/functions": "^0.1.0",
+    "@alicloud-esa/functions": "^0.1.1-beta.0",
     "@tanstack/react-router": "^1.171.0",
     "@tanstack/react-start": "^1.170.1",
     "nitro": "^3.0.261103-rc",
