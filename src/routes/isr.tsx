@@ -1,3 +1,4 @@
+import { publicFetch } from '../publicFetch';
 import { createFileRoute } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { setResponseHeader } from '@tanstack/react-start/server';
@@ -14,7 +15,7 @@ const getIsrSnapshot = createServerFn({ method: 'GET' }).handler(async () => {
 });
 
 export const Route = createFileRoute('/isr')({
-  loader: () => getIsrSnapshot(),
+  loader: () => getIsrSnapshot({ fetch: publicFetch }),
   component: IsrPage,
 });
 

@@ -1,3 +1,4 @@
+import { publicFetch } from '../publicFetch';
 import { useState } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
@@ -36,7 +37,7 @@ const revalidateViaServerFn = createServerFn({ method: 'POST' })
   });
 
 export const Route = createFileRoute('/revalidate')({
-  loader: () => getRevalidateSnapshot(),
+  loader: () => getRevalidateSnapshot({ fetch: publicFetch }),
   component: RevalidatePage,
 });
 
@@ -79,6 +80,7 @@ function RevalidatePage() {
     try {
       const res = await fetch(endpoint, {
         method: 'POST',
+        credentials: 'omit',
         headers: { 'Content-Type': 'application/json', ...extraHeaders },
         body: JSON.stringify(body),
       });
@@ -101,7 +103,7 @@ function RevalidatePage() {
     const label = `createServerFn · ${mode === 'tag' ? `revalidateByTag('${DEMO_TAG}')` : `revalidateByPath('${DEMO_PATH}')`}`;
     const start = performance.now();
     try {
-      const payload = await revalidateViaServerFn({ data: { mode } });
+      const payload = await revalidateViaServerFn({ data: { mode }, fetch: publicFetch });
       pushLog({ label, endpoint: 'ServerFn RPC', status: 200, ok: true, latencyMs: Math.round(performance.now() - start), payload });
       if (autoProbe) window.dispatchEvent(new Event('esa-isr-probe'));
     } catch (err) {
