@@ -27,8 +27,8 @@ const ROUTES = [
     modeZh: '按需刷新',
     badgeClass: 'bg-orange-50 text-orange-800 border-orange-200',
     directive: '@alicloud-esa/functions + /__esa_revalidate',
-    summary: '60s ISR page testing all TanStack Start / Nitro 3 on-demand cache refresh methods.',
-    summaryZh: '在 60 秒 ISR 页面上测试 TanStack Start / Nitro 3 的按需刷新方式。',
+    summary: 'Refresh /revalidate by URL or Tag using the SDK or Webhook.',
+    summaryZh: '通过 SDK 或 Webhook，按 URL 或 Tag 刷新 /revalidate 页面。',
   },
   {
     path: '/ssr',
