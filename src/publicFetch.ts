@@ -1,3 +1,3 @@
 export function publicFetch(input: RequestInfo | URL, init?: RequestInit) {
-  return fetch(input, { ...init, credentials: 'omit' });
+  return fetch(input, { ...init, credentials: 'same-origin' });
 }
